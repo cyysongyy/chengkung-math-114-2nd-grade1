@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辰光國小 114學年度下學期一年級線上數學測驗</title>
+    <style>
+        :root {
+            --primary-bg: #E0F2F1;
+            --header-color: #00796B;
+            --btn-bg: #B2EBF2;
+            --btn-hover: #81D4FA;
+            --card-border: #4DB6AC;
+            --success: #66BB6A;
+            --error: #EF5350;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: #fcfcfc;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        #app-container {
+            width: 95%;
+            max-width: 800px;
+            margin: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border-top: 10px solid var(--header-color);
+            position: relative;
+        }
+
+        /* 首頁樣式 */
+        header { padding: 30px; text-align: center; }
+        h1 { color: var(--header-color); font-size: 24px; margin-bottom: 5px; }
+        .subtitle { color: #e57373; font-weight: bold; font-size: 18px; margin-top: 10px; }
+
+        .unit-list { padding: 0 30px 30px; }
+        .unit-btn {
+            display: block; width: 100%; padding: 18px; margin-bottom: 12px;
+            background-color: var(--btn-bg); color: #333;
+            border: none; border-radius: 10px; font-size: 18px; font-weight: bold;
+            cursor: pointer; text-align: left; transition: 0.3s;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+        }
+        .unit-btn:hover { background-color: var(--btn-hover); transform: translateY(-2px); }
+
+        /* 測驗頁樣式 */
+        .quiz-view { padding: 20px; display: none; }
+        .sticky-score {
+            position: sticky; top: 0; background: white; z-index: 100;
+            padding: 10px; border-bottom: 2px solid var(--card-border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .question-card {
+            background: #fff; border: 2px solid #eee; border-radius: 12px;
+            padding: 20px; margin: 20px 0; border-left: 10px solid var(--card-border);
+        }
+        .q-text { font-size: 20px; margin-bottom: 15px; font-weight: bold; color: #444; }
+        .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .opt {
+            padding: 12px; border: 2px solid #ddd; border-radius: 8px;
+            cursor: pointer; text-align: center; font-size: 18px; transition: 0.2s;
+        }
+        .opt:hover { background: #f9f9f9; }
+        .opt.correct { background-color: var(--success) !important; color: white; border-color: var(--success); }
+        .opt.wrong { background-color: var(--error) !important; color: white; border-color: var(--error); }
+        .opt.disabled { pointer-events: none; opacity: 0.8; }
+
+        .footer-nav { text-align: center; padding: 20px; }
+        .home-link {
+            text-decoration: none; color: white; background: #90A4AE;
+            padding: 12px 30px; border-radius: 25px; font-weight: bold; display: inline-block;
+        }
+        .home-link:hover { background: #78909C; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="home-view">
+        <header>
+            <h1>🌟 南一版數學一年級 (下) 趣味測驗 🍎</h1>
+            <div style="border-bottom: 1px solid #ffcdd2; margin: 15px 0;"></div>
+            <div class="subtitle">辰光國小 114學年度下學期 線上數學測驗</div>
+            <p style="color: #666;">請選擇單元開始挑戰！</p>
+        </header>
+        <div class="unit-list" id="unit-menu"></div>
+    </div>
+
+    <div id="quiz-view" class="quiz-view">
+        <div class="sticky-score">
+            <span id="display-unit" style="font-weight: bold; color: var(--header-color);"></span>
+            <span style="font-size: 20px;">得分：<b id="score-text" style="color: #d32f2f;">0</b></span>
+        </div>
+        <div id="questions-container"></div>
+        <div class="footer-nav">
+            <a href="#" class="home-link" onclick="goHome()">⬅ 回到首頁選擇單元</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    const units = [
+        "單元一：50以內的數", "單元二：長度", "單元三：18以內的加法", 
+        "單元四：分類整理", "單元五：18以內的減法", "單元六：認識錢幣", 
+        "單元七：100以內的數", "單元八：認識圖形", "單元九：加減應用", 
+        "單元十：認識時間"
+    ];
+
+    let currentScore = 0;
+    let answeredQuestions = 0;
+
+    // 生成單元選單
+    const menu = document.getElementById('unit-menu');
+    units.forEach((name, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'unit-btn';
+        btn.innerText = `${name} (10 題)`;
+        btn.onclick = () => startQuiz(name);
+        menu.appendChild(btn);
+    });
+
+    function startQuiz(unitName) {
+        currentScore = 0;
+        answeredQuestions = 0;
+        document.getElementById('home-view').style.display = 'none';
+        document.getElementById('quiz-view').style.display = 'block';
+        document.getElementById('display-unit').innerText = unitName;
+        document.getElementById('score-text').innerText = '0';
+        
+        const container = document.getElementById('questions-container');
+        container.innerHTML = '';
+
+        // 生成 10 題
+        for (let i = 1; i <= 10; i++) {
+            const qData = generateQuestion(unitName, i);
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.innerHTML = `
+                <div class="q-text">${i}. ${qData.title}</div>
+                <div class="opt-grid" id="q-group-${i}">
+                    ${qData.options.map(o => `<div class="opt" onclick="checkAnswer(this, '${o}', '${qData.correct}', ${i})">${o}</div>`).join('')}
+                </div>
+                <div id="feedback-${i}" style="margin-top:10px; font-weight:bold;"></div>
+            `;
+            container.appendChild(card);
+        }
+        window.scrollTo(0, 0);
+    }
+
+    function generateQuestion(unit, idx) {
+        let title = "", correct = "", options = [];
+        let a = Math.floor(Math.random() * 9) + 1;
+        let b = Math.floor(Math.random() * 9) + 1;
+
+        if (unit.includes("50以內的數")) {
+            let num = 20 + Math.floor(Math.random() * 30);
+            title = `「${num}」是由幾個十和幾個一組成的？`;
+            correct = `${Math.floor(num/10)}個十和${num%10}個一`;
+            options = [correct, `${num%10}個十和${Math.floor(num/10)}個一`, "5個十和0個一", "1個十和2個一"];
+        } else if (unit.includes("加法")) {
+            title = `${a} + ${b} = ？`;
+            correct = (a + b).toString();
+            options = [correct, (a+b+1).toString(), (a+b-1).toString(), (a+b+2).toString()];
+        } else if (unit.includes("錢幣")) {
+            let total = (Math.floor(Math.random()*4)+1)*10 + (Math.floor(Math.random()*9));
+            title = `小明有${Math.floor(total/10)}個10元和${total%10}個1元，共有幾元？`;
+            correct = total.toString();
+            options = [correct, (total+10).toString(), (total-5).toString(), "50"];
+        } else if (unit.includes("時間")) {
+            let hr = Math.floor(Math.random()*12)+1;
+            title = `長針指在12，短針指在${hr}，是幾點鐘？`;
+            correct = `${hr}點鐘`;
+            options = [correct, `${hr}點半`, `${hr+1}點鐘`, "12點鐘"];
+        } else {
+            // 通用預設題目
+            title = `${unit} 練習題：${a} + ${b} = ?`;
+            correct = (a+b).toString();
+            options = [correct, (a+b+2).toString(), (a+b-1).toString(), "0"];
+        }
+
+        return { title, correct, options: options.sort(() => Math.random() - 0.5) };
+    }
+
+    function checkAnswer(el, chosen, correct, qIdx) {
+        const group = document.getElementById(`q-group-${qIdx}`);
+        const feedback = document.getElementById(`feedback-${qIdx}`);
+        if (feedback.innerText !== "") return;
+
+        const opts = group.querySelectorAll('.opt');
+        opts.forEach(o => o.classList.add('disabled'));
+
+        if (chosen === correct) {
+            el.classList.add('correct');
+            feedback.innerText = "✅ 答對了！太棒了！";
+            feedback.style.color = "var(--success)";
+            currentScore += 10;
+        } else {
+            el.classList.add('wrong');
+            feedback.innerText = `❌ 答錯了，正確答案是【${correct}】`;
+            feedback.style.color = "var(--error)";
+            opts.forEach(o => { if(o.innerText === correct) o.classList.add('correct'); });
+        }
+
+        document.getElementById('score-text').innerText = currentScore;
+        answeredQuestions++;
+        if(answeredQuestions === 10) {
+            setTimeout(() => alert(`單元測驗完成！你的總分是：${currentScore} 分`), 500);
+        }
+    }
+
+    function goHome() {
+        document.getElementById('quiz-view').style.display = 'none';
+        document.getElementById('home-view').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
